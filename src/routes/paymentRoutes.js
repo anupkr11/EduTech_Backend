@@ -29,8 +29,8 @@ router.post("/create-checkout-session", async (req, res) => {
           quantity: 1,
         },
       ],
-      success_url: `http://localhost:5173/payment-success/${courseId}`,
-      cancel_url: `http://localhost:5173/courses`,
+      success_url: `https://edu-tech-vert.vercel.app/payment-success/${courseId}`,
+      cancel_url: `https://edu-tech-vert.vercel.app/courses`,
     });
 
     res.json({ url: session.url });
