@@ -7,11 +7,8 @@ const courseSchema = new mongoose.Schema({
   category: String,
   duration: String,
   level: String,
-
-  // ✅ MATCH YOUR DB
   thumbnail: String,
 
-  // ✅ ADD THESE (WITH DEFAULTS → NO DB BREAK)
   rating: {
     type: Number,
     default: 4.5,

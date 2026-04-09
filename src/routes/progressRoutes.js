@@ -4,7 +4,7 @@ import { protect } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/my", protect, getMyProgress); // ✅ NEW
+router.get("/my", protect, getMyProgress); 
 router.patch("/:courseId", protect, updateProgress);
 router.post("/enroll", protect, enrollCourse);
 

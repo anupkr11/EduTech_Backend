@@ -2,18 +2,18 @@ import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-// ✅ REGISTER
+// REGISTER
 export const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // 🔥 check existing user
+    // check existing user
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ msg: "User already exists" });
     }
 
-    // 🔐 hash password
+    // hash password
     const hashed = await bcrypt.hash(password, 10);
 
     const user = await User.create({
@@ -22,14 +22,14 @@ export const register = async (req, res) => {
       password: hashed,
     });
 
-    // 🔥 generate token
+    // generate token
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
 
-    // ❌ DON'T send password
+    // dont send password
     res.json({
       token,
       user: {
@@ -43,7 +43,7 @@ export const register = async (req, res) => {
   }
 };
 
-// ✅ LOGIN (small improvement)
+// LOGIN 
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;

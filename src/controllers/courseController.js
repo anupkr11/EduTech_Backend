@@ -6,9 +6,8 @@ export const getCourses = async (req, res) => {
   const formatted = courses.map((course) => ({
     ...course._doc,
 
-    // ✅ FIX FRONTEND EXPECTATION
+    // FIX FRONTEND EXPECTATION
     image: course.thumbnail,
-
     rating: course.rating || 4.5,
     students: course.students || 0,
     price: course.price || 499,
