@@ -1,3 +1,4 @@
+import skillRoutes from './routes/skillRoutes.js';
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -16,7 +17,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// ROUTES
+app.use("/api/skills", skillRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/progress", progressRoutes);
