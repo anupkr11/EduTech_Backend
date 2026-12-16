@@ -35,9 +35,9 @@ router.post("/:concept/start", route(async (req, res) => {
   if (process.env.GROQ_API_KEY) {
     try {
       const { data } = await axios.post("https://api.groq.com/openai/v1/chat/completions", {
-        model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
         messages: [{ role: "system", content: "Ask one specific follow-up about the learner's explanation in their language (English, Hindi or Hinglish). Use these lesson notes. Do not give the answer: " + c.notes }, { role: "user", content: explanation }],
-        max_tokens: 150
+        max_completion_tokens: 768
       }, { timeout: 8000, headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY } });
       probe = data.choices[0].message.content?.trim() || probe;
     } catch { /* The instructor question keeps the exercise available offline. */ }
