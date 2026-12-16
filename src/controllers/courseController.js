@@ -1,20 +1,26 @@
 import Course from "../models/Course.js";
 
-export const getCourses = async (req, res) => {
-  const courses = await Course.find();
+export const getCourses = async (req, res, next) => {
+  try {
+    if (req.query.view === "cards") {
+      const cards = await Course.find()
+        .select("title description category instructor duration level thumbnail rating students price originalPrice")
+        .lean();
+      return res.json(cards);
+    }
 
-  const formatted = courses.map((course) => ({
-    ...course._doc,
-
-    // FIX FRONTEND EXPECTATION
-    image: course.thumbnail,
-    rating: course.rating || 4.5,
-    students: course.students || 0,
-    price: course.price || 499,
-    originalPrice: course.originalPrice || 999,
-  }));
-
-  res.json(formatted);
+    const courses = await Course.find();
+    res.json(courses.map((course) => ({
+      ...course.toObject(),
+      image: course.thumbnail,
+      rating: course.rating || 4.5,
+      students: course.students || 0,
+      price: course.price || 499,
+      originalPrice: course.originalPrice || 999,
+    })));
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const createCourse = async (req, res) => {
