@@ -4,25 +4,17 @@ export const updateProgress = async (req, res) => {
   const { courseId } = req.params;
   const { lessonIndex } = req.body;
 
-  let progress = await Progress.findOne({
-    userId: req.user.id,
-    courseId
-  });
-
-  if (!progress) {
-    progress = await Progress.create({
-      userId: req.user.id,
-      courseId,
-      completedLessons: [lessonIndex]
-    });
-  } else {
-    if (!progress.completedLessons.includes(lessonIndex)) {
-      progress.completedLessons.push(lessonIndex);
-      await progress.save();
-    }
+  try {
+    const progress = await Progress.findOneAndUpdate(
+      { userId: req.user.id, courseId },
+      { $addToSet: { completedLessons: lessonIndex } },
+      { new: true }
+    );
+    if (!progress) return res.status(403).json({ msg: "Enrollment required" });
+    res.json(progress);
+  } catch {
+    res.status(400).json({ msg: "Could not update progress" });
   }
-
-  res.json(progress);
 };
 
 export const getMyProgress = async (req, res) => {
@@ -35,30 +27,3 @@ export const getMyProgress = async (req, res) => {
     res.status(500).json({ msg: "Server error" });
   }
 };
-
-export const enrollCourse = async (req, res) => {
-  const { courseId } = req.body;
-
-  try {
-    // check if already enrolled
-    const existing = await Progress.findOne({
-      userId: req.user.id,
-      courseId,
-    });
-
-    if (existing) {
-      return res.status(400).json({ msg: "Already enrolled" });
-    }
-
-    const progress = await Progress.create({
-      userId: req.user.id,
-      courseId,
-      completedLessons: [],
-    });
-
-    res.json(progress);
-  } catch (err) {
-    res.status(500).json({ msg: "Server error" });
-  }
-};
-

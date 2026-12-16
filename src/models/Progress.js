@@ -9,4 +9,6 @@ const progressSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+progressSchema.index({ userId: 1, courseId: 1 }, { unique: true });
+
 export default mongoose.model("Progress", progressSchema);
