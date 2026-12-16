@@ -6,14 +6,11 @@ dotenv.config();
 
 const router = express.Router();
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("❌ STRIPE_SECRET_KEY missing in .env");
-}
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 router.post("/create-checkout-session", async (req, res) => {
   try {
+    if (!stripe) return res.status(503).json({ error: "Checkout is unavailable." });
     const { courseId, title } = req.body;
 
     const session = await stripe.checkout.sessions.create({
