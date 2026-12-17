@@ -1,3 +1,4 @@
+import coach from "./coach.js";
 import Course from "../models/Course.js";
 import { lessons, lessonFor } from "../lessonContent.js";
 import express from "express";
@@ -32,6 +33,7 @@ const Attempt = mongoose.model(
 );
 const router = express.Router();
 router.use(protect);
+router.use("/coach", coach);
 const route = (fn) => (req, res, next) => fn(req, res).catch(next);
 const validText = (value) =>
   typeof value === "string" && value.trim().length >= 3 && value.length <= 1500;
