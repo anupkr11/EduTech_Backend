@@ -1,3 +1,4 @@
+import {attachRooms} from "./rooms.js";
 import programs from "./routes/programs.js";
 import skillRoutes from './routes/skillRoutes.js';
 import express from "express";
@@ -26,6 +27,7 @@ app.use("/api/progress", progressRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/payment", paymentRoutes);
 
-app.listen(process.env.PORT, () =>
+const server=app.listen(process.env.PORT, () =>
   console.log(`Server running on port ${process.env.PORT}`)
 );
+attachRooms(server);
