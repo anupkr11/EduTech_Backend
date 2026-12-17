@@ -23,7 +23,7 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 schema.index({ user: 1, course: 1, topic: 1 }, { unique: true });
-const Record = mongoose.model("PracticeRecord", schema);
+export const Record = mongoose.model("PracticeRecord", schema);
 const router = express.Router();
 const route = (fn) => async (req, res, next) => {
   try {

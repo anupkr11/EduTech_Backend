@@ -1,4 +1,5 @@
-import coach from "./coach.js";
+import Progress from "../models/Progress.js";
+import coach, { Record } from "./coach.js";
 import Course from "../models/Course.js";
 import { lessons, lessonFor } from "../lessonContent.js";
 import express from "express";
@@ -160,6 +161,64 @@ router.post(
       notes: c.notes,
       correct: options[correct],
     });
+  }),
+);
+router.get(
+  "/readiness",
+  route(async (req, res) => {
+    const user = new mongoose.Types.ObjectId(req.user.id);
+    const enrollments = await Progress.find({ userId: user })
+      .select("courseId")
+      .populate("courseId", "title lessons.title")
+      .lean();
+    const courses = enrollments.map((p) => p.courseId).filter(Boolean);
+    const topics = courses.flatMap((course) =>
+      course.lessons.flatMap((lesson) => {
+        const item = lessonFor(course, lesson);
+        return item
+          ? [
+              {
+                courseId: String(course._id),
+                course: course.title,
+                id: item.id,
+                title: item.title,
+              },
+            ]
+          : [];
+      }),
+    );
+    const [records, checks] = await Promise.all([
+      Record.find({ user, course: { $in: courses.map((c) => c._id) } })
+        .select("course topic score tests.passed")
+        .lean(),
+      Attempt.aggregate([
+        {
+          $match: {
+            user,
+            passed: { $exists: true },
+            concept: { $in: topics.map((t) => t.id) },
+          },
+        },
+        { $sort: { updatedAt: -1, _id: -1 } },
+        { $group: { _id: "$concept", passed: { $first: "$passed" } } },
+      ]),
+    ]);
+    res.json(
+      topics.map((t) => {
+        const record = records.find(
+          (r) => String(r.course) === t.courseId && r.topic === t.id,
+        );
+        const tests = record?.tests || [];
+        return {
+          ...t,
+          code: tests.length
+            ? tests.filter((r) => r.passed).length / tests.length
+            : null,
+          interview: record?.score == null ? null : record.score / 10,
+          check: checks.find((c) => c._id === t.id)?.passed ?? null,
+        };
+      }),
+    );
   }),
 );
 export default router;
