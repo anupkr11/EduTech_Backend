@@ -1,3 +1,4 @@
+import { allowedOrigin } from "./operations.js";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { randomBytes } from "node:crypto";
@@ -11,7 +12,9 @@ const valid = (value, max) =>
 export function attachRooms(server) {
   const io = new Server(server, {
     path: "/api/live",
-    cors: { origin: true },
+    cors: { origin: (origin, done) => done(null, allowedOrigin(origin)) },
+    allowRequest: (request, done) =>
+      done(null, allowedOrigin(request.headers.origin)),
     maxHttpBufferSize: 128000,
   });
   const rooms = new Map();

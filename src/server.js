@@ -10,7 +10,7 @@ import programs from "./routes/programs.js";
 import skillRoutes from "./routes/skillRoutes.js";
 import express from "express";
 import dotenv from "dotenv";
-import cors from "cors";
+import { installOperations } from "./operations.js";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
@@ -28,8 +28,7 @@ connectDB().then(() => {
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+installOperations(app);
 
 app.get("/api/activity", protect, activity);
 app.post("/api/activity/read", protect, readActivity);
@@ -41,6 +40,21 @@ app.use("/api/progress", progressRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/payment", paymentRoutes);
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status =
+    err.status === 413
+      ? 413
+      : err.status === 400 || err.name === "ValidationError"
+        ? 400
+        : 500;
+  res
+    .status(status)
+    .json({
+      msg:
+        status === 500 ? "Request failed. Please retry." : "Invalid request.",
+    });
+});
 const server = app.listen(process.env.PORT, () =>
   console.log(`Server running on port ${process.env.PORT}`),
 );
