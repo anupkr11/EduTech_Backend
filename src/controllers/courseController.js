@@ -1,3 +1,4 @@
+import { lessonFor } from "../lessonContent.js";
 import Course from "../models/Course.js";
 
 export const getCourses = async (req, res, next) => {
@@ -35,5 +36,18 @@ export const getCourseById = async (req, res) => {
     return res.status(404).json({ msg: "Course not found" });
   }
 
-  res.json(course);
+  const details = course.toObject();
+  details.lessons = details.lessons.map(lesson => {
+    const item = lessonFor(details, lesson);
+    if (!item) return lesson;
+    return {
+      ...lesson,
+      topic: item.id,
+      demo: "/lessons/" + item.id + ".mp4",
+      summary: item.summary,
+      example: item.example,
+      video: ["ux", "aws", "stl"].includes(item.id) ? null : lesson.video,
+    };
+  });
+  res.json(details);
 };
