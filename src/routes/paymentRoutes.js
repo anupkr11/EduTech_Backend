@@ -48,6 +48,7 @@ router.post("/create-checkout-session", async (req, res) => {
       success_url: origin + "/payment-success/" + courseId + "?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: origin + "/payment/" + courseId,
     });
+    await PendingCheckout.create({ _id: session.id, userId, courseId });
     res.json({ url: session.url });
   } catch (error) {
     console.error("Checkout creation failed", error.type, error.code);
@@ -64,24 +65,65 @@ router.post("/confirm", async (req, res) => {
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     const userId = req.user.id;
-    if (session.metadata?.userId !== userId || session.metadata.courseId !== courseId) {
-      return res.status(403).json({ error: "Sign in with the account used for checkout." });
-    }
-    if (session.livemode || session.status !== "complete" || session.payment_status !== "paid"
-        || session.currency !== "inr" || session.amount_total !== Number(session.metadata.amount)) {
-      return res.status(409).json({ error: "Stripe has not confirmed this payment yet." });
-    }
-    const filter = { userId, courseId };
-    try {
-      await Progress.updateOne(filter, { $setOnInsert: { completedLessons: [] } }, { upsert: true });
-    } catch (error) {
-      if (error.code !== 11000 || !(await Progress.exists(filter))) throw error;
-    }
-    res.json({ enrolled: true });
+    const result = await verifyAndEnroll(session, userId, courseId);
+    res.status(result.status).json(result.body);
   } catch (error) {
     console.error("Checkout verification failed", error.type, error.code);
     res.status(502).json({ error: "Could not verify payment. Retry verification before paying again." });
   }
 });
+
+// Keep verification independent of the browser returning from Stripe.
+const PendingCheckout = mongoose.model("PendingCheckout", new mongoose.Schema({
+  _id: String,
+  userId: { type: String, required: true },
+  courseId: { type: String, required: true },
+  attempts: { type: Number, default: 0 },
+  nextCheck: { type: Date, default: () => Date.now() + 30000, index: true },
+}));
+
+async function verifyAndEnroll(session, userId, courseId) {
+  if (session.metadata?.userId !== userId || session.metadata.courseId !== courseId) {
+    return { status: 403, body: { error: "Sign in with the account used for checkout." } };
+  }
+  if (session.livemode || session.status !== "complete" || session.payment_status !== "paid"
+      || session.currency !== "inr" || session.amount_total !== Number(session.metadata.amount)) {
+    return { status: 409, body: { error: "Stripe has not confirmed this payment yet." } };
+  }
+  const filter = { userId, courseId };
+  try {
+    await Progress.updateOne(filter, { $setOnInsert: { completedLessons: [] } }, { upsert: true });
+  } catch (error) {
+    if (error.code !== 11000 || !(await Progress.exists(filter))) throw error;
+  }
+  await PendingCheckout.deleteOne({ _id: session.id });
+  return { status: 200, body: { enrolled: true } };
+}
+
+export function startCheckoutRecovery() {
+  if (!stripe) return;
+  async function recover() {
+    try {
+      const due = await PendingCheckout.find({ nextCheck: { $lte: new Date() } })
+        .sort({ nextCheck: 1 }).limit(8).lean();
+      await Promise.allSettled(due.map(async ({ _id, userId, courseId, attempts }) => {
+        const delay = Math.min(30 * 2 ** attempts, 1800);
+        await PendingCheckout.updateOne({ _id }, {
+          $inc: { attempts: 1 }, $set: { nextCheck: new Date(Date.now() + delay * 1000) },
+        });
+        const session = await stripe.checkout.sessions.retrieve(_id);
+        if (session.status === "expired") return PendingCheckout.deleteOne({ _id });
+        if (session.status === "complete") await verifyAndEnroll(session, userId, courseId);
+      })).then(results => {
+        if (results.some(r => r.status === "rejected")) console.warn("Checkout recovery will retry");
+      });
+    } catch {
+      console.warn("Pending checkout lookup failed");
+    } finally {
+      setTimeout(recover, 15000).unref();
+    }
+  }
+  void recover();
+}
 
 export default router;

@@ -7,10 +7,10 @@ import authRoutes from "./routes/authRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
 import progressRoutes from "./routes/progressRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
-import paymentRoutes from "./routes/paymentRoutes.js";
+import paymentRoutes, { startCheckoutRecovery } from "./routes/paymentRoutes.js";
 
 dotenv.config();
-connectDB();
+connectDB().then(startCheckoutRecovery);
 
 const app = express();
 
