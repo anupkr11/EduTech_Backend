@@ -13,6 +13,7 @@
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.22.1",
+    "jsep": "^1.6.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.23.0",
     "stripe": "^22.0.0"
