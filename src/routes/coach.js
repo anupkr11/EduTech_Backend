@@ -1,3 +1,4 @@
+import { earn } from "../rewards.js";
 import express from "express";
 import axios from "axios";
 import mongoose from "mongoose";
@@ -248,11 +249,9 @@ router.post(
             ? current.draft.probe
             : topic.probe;
         if (req.body.probe && req.body.probe !== followup)
-          return res
-            .status(409)
-            .json({
-              msg: "Question changed. Go back and request a new follow-up.",
-            });
+          return res.status(409).json({
+            msg: "Question changed. Go back and request a new follow-up.",
+          });
         changes = {
           answers,
           followup,
@@ -276,6 +275,22 @@ router.post(
       { $set: changes },
       { upsert: true },
     );
+    if (changes.tests?.length && changes.tests.every((test) => test.passed))
+      await earn(
+        req.scope.user,
+        req.scope.course,
+        "code",
+        topic.id,
+        topic.title,
+      );
+    if (changes.score >= 7)
+      await earn(
+        req.scope.user,
+        req.scope.course,
+        "interview",
+        topic.id,
+        topic.title,
+      );
     res.json(changes);
   }),
 );
