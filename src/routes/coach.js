@@ -76,6 +76,23 @@ router.get(
     );
   }),
 );
+const format = {
+  type: "json_schema",
+  json_schema: {
+    name: "lesson_review",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: {
+        first: { type: "integer" },
+        second: { type: "integer" },
+        feedback: { type: "string" },
+      },
+      additionalProperties: false,
+      required: ["first", "second", "feedback"],
+    },
+  },
+};
 const pending = new Set();
 async function review(topic, answers) {
   const { data } = await axios.post(
@@ -101,7 +118,8 @@ async function review(topic, answers) {
           ]),
         },
       ],
-      response_format: { type: "json_object" },
+      response_format: format,
+      reasoning_effort: "low",
       max_completion_tokens: 1500,
     },
     {
@@ -135,14 +153,12 @@ router.post(
       try {
         changes = { code, tests: runChallenge(topic.id, code) };
       } catch (error) {
-        return res
-          .status(400)
-          .json({
-            msg:
-              error instanceof RangeError
-                ? "Simplify the expression."
-                : error.message.slice(0, 150),
-          });
+        return res.status(400).json({
+          msg:
+            error instanceof RangeError
+              ? "Simplify the expression."
+              : error.message.slice(0, 150),
+        });
       }
     } else if (req.params.mode === "interview") {
       if (
@@ -163,12 +179,15 @@ router.post(
       pending.add(req.user.id);
       try {
         changes = { answers, ...(await review(topic, answers)) };
-      } catch {
-        return res
-          .status(503)
-          .json({
-            msg: "Interview scoring is unavailable. Your draft is here. Retry shortly.",
-          });
+      } catch (error) {
+        console.warn(
+          "Interview review unavailable",
+          error.response?.status,
+          error.code || error.name,
+        );
+        return res.status(503).json({
+          msg: "Interview scoring is unavailable. Your draft is here. Retry shortly.",
+        });
       } finally {
         pending.delete(req.user.id);
       }
