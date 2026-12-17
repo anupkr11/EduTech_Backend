@@ -5,24 +5,31 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node server.js"
+    "start": "node src/server.js",
+    "test": "node --test"
   },
   "dependencies": {
+    "@prometheus-io/client": "^0.16.1",
     "axios": "^1.14.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.22.1",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "jsep": "^1.6.0",
     "jsonwebtoken": "^9.0.3",
     "kafkajs": "^2.2.4",
-    "mongoose": "^8.23.0",
+    "mongoose": "^9.13.6",
     "socket.io": "^4.8.4",
     "stripe": "^22.0.0",
     "yjs": "^13.6.33"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
+  "overrides": {
+    "qs": "^6.16.3"
+  },
+  "engines": {
+    "node": ">=22.15.0"
   }
 }

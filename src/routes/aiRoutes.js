@@ -14,7 +14,7 @@ const instructions = [
 ].join(" ");
 
 router.post("/chat", async (req, res) => {
-  const { message, courseId, lessonIndex, history } = req.body;
+  const { message, courseId, lessonIndex, history } = req.body || {};
   if (typeof message !== "string" || !message.trim() || message.length > 2000) {
     return res
       .status(400)
