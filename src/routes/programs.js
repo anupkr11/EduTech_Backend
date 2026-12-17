@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import { protect } from "../middlewares/authMiddleware.js";
@@ -30,6 +31,11 @@ router.post("/run", protect, async (req, res) => {
   } catch {
     return res.sendStatus(503);
   }
+  // A worker briefly disappears between long polls or while reconnecting.
+  for (let i = 0; !job && !waiting && i < 40; i++) {
+    if (res.destroyed) return;
+    await delay(100);
+  }
   if (job || !waiting)
     return res
       .status(503)
@@ -48,7 +54,7 @@ router.post("/run", protect, async (req, res) => {
   const timer = setTimeout(() => {
     job = null;
     res.status(504).json({ msg: "Runner timed out." });
-  }, 20000);
+  }, 18000);
   job = {
     id,
     finish: (result) => {
